@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Z Tracker — June Goal</title>
+<style>
+  :root {
+    --bg: #0f1115;
+    --panel: #181b22;
+    --border: #2a2f3a;
+    --text: #e6e8eb;
+    --muted: #9aa3af;
+    --accent: #4f8cff;
+    --green: #3ddc84;
+    --yellow: #ffcf4d;
+    --red: #ff6b6b;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    padding: 24px;
+  }
+  h1 { margin: 0 0 4px; font-size: 22px; }
+  .subtitle { color: var(--muted); margin-bottom: 20px; font-size: 13px; }
+
+  .stats {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+  }
+  .stat {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 18px;
+    min-width: 120px;
+  }
+  .stat .num { font-size: 24px; font-weight: 700; }
+  .stat .label { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+  .goal-bar {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 16px;
+    margin-bottom: 20px;
+  }
+  .goal-bar .track {
+    background: #2a2f3a;
+    border-radius: 6px;
+    height: 10px;
+    overflow: hidden;
+    margin-top: 8px;
+  }
+  .goal-bar .fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--green));
+    width: 0%;
+    transition: width 0.3s ease;
+  }
+
+  .toolbar {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+  }
+  button, select, input {
+    font-family: inherit;
+    font-size: 13px;
+  }
+  .btn {
+    background: var(--accent);
+    color: white;
+    border: none;
+    border-radius: 6px;
+    padding: 8px 14px;
+    cursor: pointer;
+  }
+  .btn.secondary {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    color: var(--text);
+  }
+  .btn:hover { opacity: 0.9; }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  th, td {
+    border-bottom: 1px solid var(--border);
+    padding: 8px 10px;
+    text-align: left;
+    font-size: 13px;
+    vertical-align: top;
+  }
+  th {
+    background: #1f232c;
+    color: var(--muted);
+    font-weight: 600;
+    text-transform: uppercase;
+    font-size: 11px;
+    letter-spacing: 0.04em;
+  }
+  td input, td select, td textarea {
+    width: 100%;
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--text);
+    border-radius: 4px;
+    padding: 4px 6px;
+  }
+  td input:focus, td select:focus, td textarea:focus {
+    border-color: var(--accent);
+    background: #11141a;
+    outline: none;
+  }
+  td textarea { resize: vertical; min-height: 32px; font-family: inherit; }
+
+  .outcome-Interested { color: var(--green); font-weight: 600; }
+  .outcome-Closed { color: var(--green); font-weight: 700; }
+  .outcome-Follow-up { color: var(--yellow); }
+  .outcome-Not.Interested, .outcome-NotInterested { color: var(--red); }
+
+  .del-btn {
+    background: transparent;
+    border: none;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 16px;
+  }
+  .del-btn:hover { color: var(--red); }
+
+  .save-status {
+    color: var(--muted);
+    font-size: 12px;
+    margin-left: 8px;
+  }
+
+  .tabs {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 18px;
+    border-bottom: 1px solid var(--border);
+  }
+  .tab-btn {
+    background: transparent;
+    border: none;
+    color: var(--muted);
+    padding: 8px 14px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 600;
+    border-bottom: 2px solid transparent;
+  }
+  .tab-btn.active {
+    color: var(--text);
+    border-bottom-color: var(--accent);
+  }
+  .view { display: none; }
+  .view.active { display: block; }
+
+  .move-btn {
+    background: var(--green);
+    color: #07271a;
+    border: none;
+    border-radius: 6px;
+    padding: 4px 10px;
+    cursor: pointer;
+    font-weight: 700;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  .move-btn:hover { opacity: 0.85; }
+</style>
+</head>
+<body>
+
+<h1>Z Tracker</h1>
+<div class="subtitle">June goal: 10 new clients · ~100–150 calls/day at $800–$1,000 sites</div>
+
+<div class="tabs">
+  <button class="tab-btn active" data-tab="calls">Calls</button>
+  <button class="tab-btn" data-tab="potentials">Potentials</button>
+</div>
+
+<div class="view active" id="callsView">
+
+<div class="stats" id="stats"></div>
+
+<div class="goal-bar">
+  <div style="display:flex; justify-content:space-between; font-size:12px; color:var(--muted);">
+    <span>Clients closed toward 10</span>
+    <span id="goalText">0 / 10</span>
+  </div>
+  <div class="track"><div class="fill" id="goalFill"></div></div>
+</div>
+
+<div class="goal-bar">
+  <div style="display:flex; justify-content:space-between; font-size:12px; color:var(--muted);">
+    <span>Calls today (target 100–150)</span>
+    <span id="todayText">0 / 100</span>
+  </div>
+  <div class="track"><div class="fill" id="todayFill"></div></div>
+</div>
+
+<div class="toolbar">
+  <button class="btn" id="addRow">+ Add Lead</button>
+  <button class="btn secondary" id="exportBtn">Export CSV</button>
+  <span class="save-status" id="saveStatus"></span>
+</div>
+
+<table>
+  <thead>
+    <tr>
+      <th style="width:14%">Business</th>
+      <th style="width:10%">Contact</th>
+      <th style="width:10%">Phone</th>
+      <th style="width:9%">Date Called</th>
+      <th style="width:11%">Outcome</th>
+      <th style="width:9%">Follow-up</th>
+      <th style="width:9%">Offer</th>
+      <th style="width:24%">Notes</th>
+      <th style="width:4%"></th>
+    </tr>
+  </thead>
+  <tbody id="rows"></tbody>
+</table>
+
+</div>
+
+<div class="view" id="potentialsView">
+
+<div class="subtitle" style="margin-bottom:12px;">
+  Scraped/found leads land here. Click <strong>Call</strong> to move one into today's call list (toward the 100–150/day mark).
+</div>
+
+<div class="toolbar">
+  <button class="btn" id="addPotential">+ Add Potential</button>
+  <span class="save-status" id="saveStatusPotentials"></span>
+</div>
+
+<table>
+  <thead>
+    <tr>
+      <th style="width:14%">Business</th>
+      <th style="width:9%">Contact</th>
+      <th style="width:10%">Phone</th>
+      <th style="width:10%">Niche</th>
+      <th style="width:10%">Offer</th>
+      <th style="width:9%">Source</th>
+      <th style="width:22%">Notes</th>
+      <th style="width:16%"></th>
+    </tr>
+  </thead>
+  <tbody id="potentialRows"></tbody>
+</table>
+
+</div>
+
+<script>
+const OUTCOMES = ["No Answer", "Voicemail", "Not Interested", "Interested", "Follow-up", "Closed"];
+const OFFERS = ["—", "$800 site", "$1,000 site", "Other"];
+const PITCH_OFFERS = ["Website Build", "CRM Automation", "Other"];
+
+let leads = [];
+let potentials = [];
+let saveTimer = null;
+
+async function loadData() {
+  const res = await fetch("/api/data");
+  const data = await res.json();
+  leads = data.leads || [];
+  potentials = data.potentials || [];
+  render();
+  renderPotentials();
+}
+
+function scheduleSave() {
+  clearTimeout(saveTimer);
+  const status = document.getElementById("saveStatus");
+  const status2 = document.getElementById("saveStatusPotentials");
+  status.textContent = "Saving...";
+  status2.textContent = "Saving...";
+  saveTimer = setTimeout(async () => {
+    await fetch("/api/data", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ leads, potentials })
+    });
+    status.textContent = "Saved ✓";
+    status2.textContent = "Saved ✓";
+    setTimeout(() => { status.textContent = ""; status2.textContent = ""; }, 1500);
+  }, 400);
+}
+
+function addLead() {
+  leads.push({
+    business: "", contact: "", phone: "", dateCalled: "",
+    outcome: "No Answer", followUp: "", offer: "—", notes: ""
+  });
+  render();
+  scheduleSave();
+}
+
+function deleteLead(i) {
+  leads.splice(i, 1);
+  render();
+  scheduleSave();
+}
+
+function addPotential() {
+  potentials.push({ business: "", contact: "", phone: "", niche: "", source: "", notes: "" });
+  renderPotentials();
+  scheduleSave();
+}
+
+function deletePotential(i) {
+  potentials.splice(i, 1);
+  renderPotentials();
+  scheduleSave();
+}
+
+function updatePotentialField(i, fieldName, value) {
+  potentials[i][fieldName] = value;
+  scheduleSave();
+}
+
+function moveToCalls(i) {
+  const p = potentials[i];
+  const todayStr = new Date().toISOString().split("T")[0];
+  let offer = "—";
+  if (p.pitch === "Website Build") offer = "$800 site";
+  else if (p.pitch === "CRM Automation") offer = "$1,000 site";
+  leads.push({
+    business: p.business, contact: p.contact, phone: p.phone, dateCalled: todayStr,
+    outcome: "No Answer", followUp: "", offer,
+    notes: [p.pitch ? `Pitch: ${p.pitch}` : "", p.niche ? `Niche: ${p.niche}` : "", p.source ? `Source: ${p.source}` : "", p.notes || ""]
+      .filter(Boolean).join(" — ")
+  });
+  potentials.splice(i, 1);
+  render();
+  renderPotentials();
+  scheduleSave();
+}
+
+function updateField(i, field, value) {
+  leads[i][field] = value;
+  scheduleSave();
+  if (field === "outcome") renderStats();
+}
+
+function field(value, onChange, type = "text") {
+  if (type === "textarea") {
+    const ta = document.createElement("textarea");
+    ta.value = value || "";
+    ta.addEventListener("input", e => onChange(e.target.value));
+    return ta;
+  }
+  const inp = document.createElement("input");
+  inp.type = type;
+  inp.value = value || "";
+  inp.addEventListener("input", e => onChange(e.target.value));
+  return inp;
+}
+
+function selectField(value, options, onChange) {
+  const sel = document.createElement("select");
+  options.forEach(opt => {
+    const o = document.createElement("option");
+    o.value = opt;
+    o.textContent = opt;
+    if (opt === value) o.selected = true;
+    sel.appendChild(o);
+  });
+  sel.addEventListener("change", e => onChange(e.target.value));
+  return sel;
+}
+
+function render() {
+  const tbody = document.getElementById("rows");
+  tbody.innerHTML = "";
+  leads.forEach((lead, i) => {
+    const tr = document.createElement("tr");
+
+    const tdBiz = document.createElement("td");
+    tdBiz.appendChild(field(lead.business, v => updateField(i, "business", v)));
+    tr.appendChild(tdBiz);
+
+    const tdContact = document.createElement("td");
+    tdContact.appendChild(field(lead.contact, v => updateField(i, "contact", v)));
+    tr.appendChild(tdContact);
+
+    const tdPhone = document.createElement("td");
+    tdPhone.appendChild(field(lead.phone, v => updateField(i, "phone", v)));
+    tr.appendChild(tdPhone);
+
+    const tdDate = document.createElement("td");
+    tdDate.appendChild(field(lead.dateCalled, v => updateField(i, "dateCalled", v), "date"));
+    tr.appendChild(tdDate);
+
+    const tdOutcome = document.createElement("td");
+    tdOutcome.appendChild(selectField(lead.outcome, OUTCOMES, v => { updateField(i, "outcome", v); render(); }));
+    tr.appendChild(tdOutcome);
+
+    const tdFollow = document.createElement("td");
+    tdFollow.appendChild(field(lead.followUp, v => updateField(i, "followUp", v), "date"));
+    tr.appendChild(tdFollow);
+
+    const tdOffer = document.createElement("td");
+    tdOffer.appendChild(selectField(lead.offer || "—", OFFERS, v => updateField(i, "offer", v)));
+    tr.appendChild(tdOffer);
+
+    const tdNotes = document.createElement("td");
+    tdNotes.appendChild(field(lead.notes, v => updateField(i, "notes", v), "textarea"));
+    tr.appendChild(tdNotes);
+
+    const tdDel = document.createElement("td");
+    const delBtn = document.createElement("button");
+    delBtn.className = "del-btn";
+    delBtn.textContent = "✕";
+    delBtn.addEventListener("click", () => deleteLead(i));
+    tdDel.appendChild(delBtn);
+    tr.appendChild(tdDel);
+
+    tbody.appendChild(tr);
+  });
+  renderStats();
+}
+
+function renderStats() {
+  const total = leads.length;
+  const interested = leads.filter(l => l.outcome === "Interested").length;
+  const followUp = leads.filter(l => l.outcome === "Follow-up").length;
+  const closed = leads.filter(l => l.outcome === "Closed").length;
+
+  const stats = document.getElementById("stats");
+  stats.innerHTML = "";
+  const items = [
+    { label: "Total Calls", num: total },
+    { label: "Interested", num: interested },
+    { label: "Follow-ups", num: followUp },
+    { label: "Closed", num: closed },
+    { label: "Potentials Pending", num: potentials.length },
+  ];
+  items.forEach(it => {
+    const div = document.createElement("div");
+    div.className = "stat";
+    div.innerHTML = `<div class="num">${it.num}</div><div class="label">${it.label}</div>`;
+    stats.appendChild(div);
+  });
+
+  const clientPct = Math.min(100, (closed / 10) * 100);
+  document.getElementById("goalFill").style.width = clientPct + "%";
+  document.getElementById("goalText").textContent = `${closed} / 10`;
+
+  const todayStr = new Date().toISOString().split("T")[0];
+  const callsToday = leads.filter(l => l.dateCalled === todayStr).length;
+  const todayPct = Math.min(100, (callsToday / 100) * 100);
+  document.getElementById("todayFill").style.width = todayPct + "%";
+  document.getElementById("todayText").textContent = `${callsToday} / 100`;
+}
+
+function renderPotentials() {
+  const tbody = document.getElementById("potentialRows");
+  tbody.innerHTML = "";
+  potentials.forEach((p, i) => {
+    const tr = document.createElement("tr");
+
+    ["business", "contact", "phone", "niche"].forEach(key => {
+      const td = document.createElement("td");
+      td.appendChild(field(p[key], v => updatePotentialField(i, key, v)));
+      tr.appendChild(td);
+    });
+
+    const tdPitch = document.createElement("td");
+    tdPitch.appendChild(selectField(p.pitch || "Website Build", PITCH_OFFERS, v => updatePotentialField(i, "pitch", v)));
+    tr.appendChild(tdPitch);
+
+    const tdSource = document.createElement("td");
+    tdSource.appendChild(field(p.source, v => updatePotentialField(i, "source", v)));
+    tr.appendChild(tdSource);
+
+    const tdNotes = document.createElement("td");
+    tdNotes.appendChild(field(p.notes, v => updatePotentialField(i, "notes", v), "textarea"));
+    tr.appendChild(tdNotes);
+
+    const tdActions = document.createElement("td");
+    tdActions.style.whiteSpace = "nowrap";
+    const callBtn = document.createElement("button");
+    callBtn.className = "move-btn";
+    callBtn.textContent = "Call →";
+    callBtn.title = "Move to today's call list";
+    callBtn.addEventListener("click", () => moveToCalls(i));
+    tdActions.appendChild(callBtn);
+
+    const delBtn = document.createElement("button");
+    delBtn.className = "del-btn";
+    delBtn.textContent = "✕";
+    delBtn.style.marginLeft = "6px";
+    delBtn.addEventListener("click", () => deletePotential(i));
+    tdActions.appendChild(delBtn);
+
+    tr.appendChild(tdActions);
+    tbody.appendChild(tr);
+  });
+  renderStats();
+}
+
+function exportCSV() {
+  const headers = ["business","contact","phone","dateCalled","outcome","followUp","offer","notes"];
+  const rows = [headers.join(",")];
+  leads.forEach(l => {
+    rows.push(headers.map(h => `"${(l[h] || "").toString().replace(/"/g, '""')}"`).join(","));
+  });
+  const blob = new Blob([rows.join("\n")], { type: "text/csv" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "cold_call_tracker.csv";
+  a.click();
+}
+
+document.getElementById("addRow").addEventListener("click", addLead);
+document.getElementById("exportBtn").addEventListener("click", exportCSV);
+document.getElementById("addPotential").addEventListener("click", addPotential);
+
+document.querySelectorAll(".tab-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+    document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+    btn.classList.add("active");
+    document.getElementById(btn.dataset.tab + "View").classList.add("active");
+  });
+});
+
+loadData();
+</script>
+</body>
+</html>
